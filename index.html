@@ -37,6 +37,8 @@ h1{margin:0;font-size:30px;line-height:1.05;font-weight:700}
 .pin{display:grid;place-items:center;border-radius:50% 50% 50% 0;transform:rotate(-45deg);width:32px;height:32px;border:2px solid #0b5a61;background:#fff;color:#0b5a61;box-shadow:0 2px 5px #0005}
 .pin svg{transform:rotate(45deg);width:18px;height:18px}.pin.open{background:var(--yel)}.pin.shut,.pin.temp{background:var(--shut);border-color:#fff;color:#fff}
 .pin.sel{background:var(--me);border-color:#fff;color:#fff;scale:1.3}
+.rt{position:absolute;top:-13px;left:18px;min-width:27px;height:27px;border-radius:50%;background:#fff;color:#12292c;border:2px solid #0b5a61;font:700 12px/23px Rubik,Arial,sans-serif;text-align:center;box-shadow:0 1px 4px #0005;z-index:2}
+.gr{color:light-dark(#8a5a00,#ffc933);font-weight:500;white-space:nowrap}.gr i{opacity:.3;font-style:normal}.gb{display:flex;align-items:center;gap:12px;background:var(--soft);border-radius:14px;padding:11px 14px;margin:14px 0 4px;font-size:15px;line-height:1.35}.gb b{font-size:32px;line-height:1}.gb div{flex:1}.gb small{font-size:13px;color:var(--mut)}.gb a{color:var(--act);white-space:nowrap;padding:12px 0}.gb small a{padding:0}
 .cl{display:grid;place-items:center;border-radius:50%;width:42px;height:42px;font-weight:700;font-size:15px;color:#fff;background:#0b5a61;border:3px solid #fff;box-shadow:0 2px 6px #0005}.cl.has{border-color:var(--yel)}
 .me{width:22px;height:22px;border-radius:50%;background:var(--me);border:4px solid #fff;box-shadow:0 0 0 2px var(--me),0 2px 8px #0007}
 .lb{white-space:nowrap;color:var(--lab);text-shadow:0 0 3px var(--halo),0 0 3px var(--halo),0 0 2px var(--halo),0 0 2px var(--halo);font-size:13px;translate:-50% -50%;width:max-content;line-height:1}.lb.b{font-size:16px;font-weight:500}
@@ -95,8 +97,8 @@ select,input[type=time]{height:46px;border:1.5px solid var(--line);border-radius
 <fieldset><legend>מתאים ל</legend><div class="row" id="fl1"></div></fieldset>
 <fieldset><legend>מה יש שם</legend><div class="row" id="fl2"></div></fieldset>
 <fieldset><legend>סוג</legend><div class="row"><button class="chip" data-t="">הכל</button><button class="chip" data-t="c">עגלת קפה</button><button class="chip" data-t="t">פודטראק</button></div></fieldset>
-<fieldset><label class="lg" for="sort">מיון</label><div class="row"><select id="sort"><option value="d">הקרובות קודם</option><option value="t">הכי קצר בנסיעה</option><option value="l">נסגרות הכי מאוחר</option><option value="n">לפי שם</option></select></div></fieldset>
-<fieldset><legend>עוד</legend><div class="row"><button class="chip" data-k="fav">ששמרתי</button><button class="chip" data-k="known">יש שעות</button><button class="chip" data-k="contact">יש טלפון או אינסטגרם</button></div></fieldset>
+<fieldset><label class="lg" for="sort">מיון</label><div class="row"><select id="sort"><option value="d">הקרובות קודם</option><option value="t">הכי קצר בנסיעה</option><option value="r">הציון הכי גבוה בגוגל</option><option value="l">נסגרות הכי מאוחר</option><option value="n">לפי שם</option></select></div></fieldset>
+<fieldset><legend>עוד</legend><div class="row"><button class="chip" data-k="top">ציון 4.5 ומעלה</button><button class="chip" data-k="fav">ששמרתי</button><button class="chip" data-k="known">יש שעות</button><button class="chip" data-k="contact">יש טלפון או אינסטגרם</button></div></fieldset>
 </div><div class="foot"><button id="reset" type="button">ניקוי</button><button id="done" type="button"></button></div></dialog>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="app.js"></script>

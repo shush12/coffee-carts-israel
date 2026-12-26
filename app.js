@@ -2,7 +2,7 @@
 const $=i=>document.getElementById(i),all=s=>[...document.querySelectorAll(s)],esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const DAY=['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'],RAD=[5,10,20,40,0];
 const FL={K:['kids','מתאים לילדים',1],p:['play','גן שעשועים קרוב',1],g:['dogs','כלבים מותרים',1],e:['acc','חניית נכים',1],k:['kosher','כשר',2],w:['wc','שירותים',2],P:['park','חניה',2],s:['out','ישיבה בחוץ',2],v:['view','תצפית',2],b:['beach','ליד הים',2],A:['alc','אלכוהול',2],G:['gf','ללא גלוטן',2],M:['safe','מרחב מוגן קרוב',2]};
-const base={src:'me',m:'all',w:0,day:6,time:'10:00',t:'',rad:1,sort:'d',fri:0,sat:0,early:0,eve:0,known:0,contact:0,fav:0};for(const k in FL)base[FL[k][0]]=0;
+const base={src:'me',m:'all',w:0,day:6,time:'10:00',t:'',rad:1,sort:'d',fri:0,sat:0,early:0,eve:0,known:0,contact:0,top:0,fav:0};for(const k in FL)base[FL[k][0]]=0;
 const DEF={n:'תל אביב-יפו',a:32.0745,o:34.7845,def:1};
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
 let S={...base,...load('cc2-f',{})},me=load('cc2-me',null)||load('cc-me',null)||DEF,oth=load('cc2-oth',null),fav=new Set(load('cc-fav',[])),C=[],TW=[],LB=[],UPD='',sel=null,more=40,extra=false,picking=false,ly=0;
@@ -27,11 +27,11 @@ const dist=(c,p)=>{const r=Math.PI/180,x=(c.o-p.o)*r*Math.cos((c.a+p.a)/2*r),y=(
 const kmt=c=>(c.f.includes('a')?'כ־':'')+(c.k<1?Math.max(1,Math.round(c.k*100))*10+" מ'":(c.k<10?c.k.toFixed(1):Math.round(c.k))+' ק"מ');
 const inArea=c=>S.src==='other'&&oth?.reg?c.r===oth.reg:!RAD[S.rad]||c.k<=RAD[S.rad];
 function base1(c){for(const k in FL)if(S[FL[k][0]]&&!c.f.includes(k))return false;
- return inArea(c)&&(!S.fri||isOpenDay(c.h[5]))&&(!S.sat||isOpenDay(c.h[6]))&&(!S.early||rng(c,r=>r[0]<480))&&(!S.eve||rng(c,r=>r[1]>1080))&&(!S.known||rng(c,()=>1))&&(!S.contact||c.ph||c.ig)&&(!S.fav||fav.has(id(c)))&&(!S.t||(S.t==='t')===c.f.includes('t'))}
+ return inArea(c)&&(!S.fri||isOpenDay(c.h[5]))&&(!S.sat||isOpenDay(c.h[6]))&&(!S.early||rng(c,r=>r[0]<480))&&(!S.eve||rng(c,r=>r[1]>1080))&&(!S.top||c.rt>=4.5)&&(!S.known||rng(c,()=>1))&&(!S.contact||c.ph||c.ig)&&(!S.fav||fav.has(id(c)))&&(!S.t||(S.t==='t')===c.f.includes('t'))}
 function compute(){const t=at(),p0=ctr();for(const c of C){c.k=dist(c,p0);c.s=status(c,t)}
  const p=C.filter(base1),op=p.filter(c=>c.s.s==='open'),td=p.filter(c=>c.s.today);
  let v=S.m==='open'?(extra?[...op,...td]:op):S.m==='shut'?p.filter(c=>c.s.s==='shut'||c.s.s==='temp'):p;
- v.sort(S.sort==='t'?(a,b)=>(mins(a)||9e3)-(mins(b)||9e3)||a.k-b.k:S.sort==='n'?(a,b)=>a.n.localeCompare(b.n,'he'):S.sort==='l'?(a,b)=>(b.s.e||0)-(a.s.e||0)||a.k-b.k:(a,b)=>a.k-b.k);
+ v.sort(S.sort==='r'?(a,b)=>(b.rt||0)-(a.rt||0)||(b.rv||0)-(a.rv||0):S.sort==='t'?(a,b)=>(mins(a)||9e3)-(mins(b)||9e3)||a.k-b.k:S.sort==='n'?(a,b)=>a.n.localeCompare(b.n,'he'):S.sort==='l'?(a,b)=>(b.s.e||0)-(a.s.e||0)||a.k-b.k:(a,b)=>a.k-b.k);
  return{v,op,td}}
 /* map */
 const css=n=>{const e=document.createElement('i');e.style.color=`var(${n})`;document.body.append(e);const c=getComputedStyle(e).color;e.remove();return c};
@@ -70,7 +70,7 @@ let cur=[];
 function drawPins(){pins.clearLayers();const z=map.getZoom(),B=map.getBounds().pad(.3),R=z>=15?0:46,g=[];
  for(const c of cur){if(!B.contains([c.a,c.o]))continue;const p=map.project([c.a,c.o],z);const h=c!==sel&&R&&g.find(q=>q.c[0]!==sel&&Math.abs(q.p.x-p.x)<R&&Math.abs(q.p.y-p.y)<R);h?h.c.push(c):g.push({p,c:[c]})}
  if(sel&&!cur.includes(sel))g.push({c:[sel]});
- for(const{c}of g){if(c.length===1){const x=c[0];L.marker([x.a,x.o],{icon:icon(`<div class="pin ${x.s.s}${x===sel?' sel':''}">${CUP}</div>`,'',32,[16,38]),title:x.n,alt:x.n+', '+x.s.x,zIndexOffset:x===sel?1000:x.s.s==='open'?100:0}).on('click',()=>choose(x,1)).addTo(pins)}
+ for(const{c}of g){if(c.length===1){const x=c[0];L.marker([x.a,x.o],{icon:icon(`<div class="pin ${x.s.s}${x===sel?' sel':''}">${CUP}</div>${x.rt?`<span class="rt">${x.rt.toFixed(1)}</span>`:''}`,'',32,[16,38]),title:x.n,alt:x.n+', '+x.s.x+(x.rt?', ציון בגוגל '+x.rt.toFixed(1):''),zIndexOffset:x===sel?1000:x.s.s==='open'?100:0}).on('click',()=>choose(x,1)).addTo(pins)}
   else{const la=c.reduce((s,x)=>s+x.a,0)/c.length,lo=c.reduce((s,x)=>s+x.o,0)/c.length;L.marker([la,lo],{icon:icon(`<div class="cl${c.some(x=>x.s.s==='open')?' has':''}">${c.length}</div>`,'',42,[21,21]),title:c.length+' עגלות',alt:c.length+' עגלות'}).on('click',()=>{map.fitBounds(L.latLngBounds(c.map(x=>[x.a,x.o])).pad(.3),{maxZoom:Math.min(17,z+4)});if(map.getZoom()===z)map.setZoom(z+2)}).addTo(pins)}}}
 function drawLabs(){labs.clearLayers();const z=map.getZoom(),B=map.getBounds(),bx=[];let n=0;
  for(const[s,a,o,k,r]of LB){if(k>(z<9?1:z<11?2:z<13?2:4)||(z<8&&k>0&&r>10))continue;if(!B.contains([a,o]))continue;const p=map.latLngToContainerPoint([a,o]),w=s.length*(k<2?9:7.2)/2+8,h=k<2?14:11;if(bx.some(b=>Math.abs(b[0]-p.x)<b[2]+w&&Math.abs(b[1]-p.y)<b[3]+h))continue;bx.push([p.x,p.y,w,h]);L.marker([a,o],{pane:'lab',interactive:false,keyboard:false,icon:L.divIcon({html:`<div dir="auto" class="lb${k<2?' b':''}">${esc(s)}</div>`,className:'',iconSize:[0,0]})}).addTo(labs);if(++n>45)break}}
@@ -83,6 +83,7 @@ map.on('click',e=>{if(!picking)return;setPick(false);const p={a:e.latlng.lat,o:e
 /* photos: the cart's own picture, loaded from the page it was published on */
 const pic=(c,big)=>`<span class="ph">${CUP}${ok(c.im)?`<img src="${esc(c.im)}" alt="${big?esc(c.n):''}" loading="lazy" decoding="async">`:''}</span>`;
 document.addEventListener('error',e=>{if(e.target.matches?.('.ph img'))e.target.remove()},true);
+const star=c=>c.rt?`<span class="gr">★ ${c.rt.toFixed(1)}</span>`:'';
 const src=u=>/happytlv/.test(u)?'HappyTLV':'Coffee Trail';
 /* list */
 const tags=c=>[c.f.includes('t')&&'פודטראק',...Object.keys(FL).filter(k=>c.f.includes(k)).map(k=>k==='k'&&c.f.includes('m')?'כשר למהדרין':FL[k][1])].filter(Boolean);
@@ -93,14 +94,15 @@ const tel=p=>p.length===10?p.slice(0,3)+'-'+p.slice(3):p;
 function card(c){const apx=c.f.includes('a'),q=encodeURIComponent([c.n,c.ad,c.t].filter(Boolean).join(' ')),t=at().d,kn=c.h.some(Boolean);
  const g=apx?`https://www.google.com/maps/search/?api=1&query=${q}`:`https://www.google.com/maps/dir/?api=1&destination=${c.a},${c.o}`,w=apx?`https://www.waze.com/ul?q=${q}`:`https://www.waze.com/ul?ll=${c.a}%2C${c.o}&navigate=yes`;
  const d=c.d&&c.d.split('-').reverse().map(Number).join('.'),old=c.d&&(Date.now()-new Date(c.d))/864e5>300;
- return`<article class="card"><div class="hd">${pic(c)}<div><h2>${esc(c.n)}</h2><div class="st ${c.s.s}">${c.s.x}</div><p class="m"><span data-far="${C.indexOf(c)}">${far(c)}</span> · ${esc(c.t)}${c.ad?', '+esc(c.ad):''}</p></div><div class="x"><button class="ic" id="cx" aria-label="חזרה לרשימה">×</button><button class="ic" id="fv" aria-pressed="${fav.has(id(c))}" aria-label="שמירה למועדפים">${fav.has(id(c))?'★':'☆'}</button></div></div>
+ return`<article class="card"><div class="hd">${pic(c)}<div><h2>${esc(c.n)}</h2><div class="st ${c.s.s}">${c.s.x}</div>${c.rt?`<p class="m">${star(c)} בגוגל</p>`:''}<p class="m"><span data-far="${C.indexOf(c)}">${far(c)}</span> · ${esc(c.t)}${c.ad?', '+esc(c.ad):''}</p></div><div class="x"><button class="ic" id="cx" aria-label="חזרה לרשימה">×</button><button class="ic" id="fv" aria-pressed="${fav.has(id(c))}" aria-label="שמירה למועדפים">${fav.has(id(c))?'★':'☆'}</button></div></div>
  <div class="go">${A(w,'Waze',1)}${c.ph?`<a href="tel:${esc(c.ph)}">${TEL}<bdi dir="ltr">${esc(tel(c.ph))}</bdi></a>`:''}${c.ig?A('https://www.instagram.com/'+encodeURIComponent(c.ig)+'/',IG+`<bdi dir="ltr">@${esc(c.ig)}</bdi>`):A('https://www.google.com/search?q='+encodeURIComponent(c.n+' '+c.t+' instagram'),IG+'חיפוש באינסטגרם')}${A(g,'Google Maps')}${ok(c.w)?A(c.w,/facebook/.test(c.w)?'פייסבוק':'אתר העגלה'):''}</div>
  ${ok(c.im)?pic(c,1)+`<p class="cap">צילום: מתוך ${A(/happytlv/.test(c.im)?c.u2||c.u:c.u,src(c.im))}</p>`:''}${c.ig?`<button class="lnk" id="igb" data-ig="${esc(c.ig)}">הצגת התמונות מהאינסטגרם כאן</button><div id="igf"></div>`:''}
+ <div class="gb">${c.rt?`<b>${c.rt.toFixed(1)}</b><div><span class="gr" aria-hidden="true">${'★'.repeat(Math.round(c.rt))}<i>${'★'.repeat(5-Math.round(c.rt))}</i></span><br>ציון בגוגל, ${c.rv.toLocaleString('he')} ביקורות${c.rd?`<br><small>נבדק ב־${c.rd.split('-').reverse().map(Number).join('.')}, לפי ${A(c.u2||c.u,'HappyTLV')}</small>`:''}</div>`:'<div>אין לנו את הציון בגוגל לעגלה הזו</div>'}${A(`https://www.google.com/maps/search/?api=1&query=${q}`,'לביקורות')}</div>
  ${kn?`<div class="wk">${DAY.map((d,i)=>`<span class="${i===t?'t':''}">${d}</span><span class="${i===t?'t':''}">${dayTxt(c.h[i])}</span>`).join('')}</div>`:''}
  ${tags(c).length?`<p class="m">${tags(c).join(' · ')}</p>`:''}${c.pr?`<p class="m">${esc(c.pr)} לאדם</p>`:''}
  ${apx?'<p class="m">המיקום במפה משוער, לפי מרכז היישוב.</p>':''}${d&&kn?`<p class="m">המידע נבדק במקור ב־${d}.${old?' זה ישן, כדאי להתקשר לפני שיוצאים.':''}</p>`:''}
  <p class="m">מקור ופרטים נוספים: ${[c.u,c.u2].filter(ok).filter((x,i,a)=>a.indexOf(x)===i).map(u=>A(u,src(u))).join(', ')||'כתבות ומדריכים'}</p></article>`}
-const row=c=>`<button class="it" data-i="${C.indexOf(c)}">${pic(c)}<span><b>${esc(c.n)}</b><span class="st ${c.s.s}">${c.s.x}</span><small><span data-far="${C.indexOf(c)}">${far(c)}</span> · ${esc(c.t)}${c.f.includes('k')?' · כשר':''}${c.f.includes('t')?' · פודטראק':''}</small></span></button>`;
+const row=c=>`<button class="it" data-i="${C.indexOf(c)}">${pic(c)}<span><b>${esc(c.n)}</b><span class="st ${c.s.s}">${c.s.x}</span><small>${c.rt?star(c)+' · ':''}<span data-far="${C.indexOf(c)}">${far(c)}</span> · ${esc(c.t)}${c.f.includes('k')?' · כשר':''}${c.f.includes('t')?' · פודטראק':''}</small></span></button>`;
 const regGrid=()=>{const n={},o={};for(const c of C){n[c.r]=(n[c.r]||0)+1;if(c.s.s==='open')o[c.r]=(o[c.r]||0)+1}
  return`<div class="regs">${Object.keys(n).map(r=>{const p=C.filter(c=>c.r===r&&/b-cdn/.test(c.im||'')).sort((a,b)=>b.f.length-a.f.length)[0]||{};return`<button data-reg="${esc(r)}">${pic(p)}<span>${esc(r)}<small>${n[r]} עגלות, ${o[r]||0} פתוחות</small></span></button>`}).join('')}</div>`};
 const FOOT=()=>`<footer>זמני הנסיעה הם הערכה לפי ${A('https://project-osrm.org','OSRM')}, בלי פקקים. הזמן עם הפקקים מופיע בלחיצה על Google Maps או Waze. המרחק בקו אווירי. השעות עשויות להשתנות, במיוחד בחגים ובגשם, אז כדאי להתקשר לפני שיוצאים. הנתונים רועננו ב־${UPD.split('-').reverse().map(Number).join('.')} מתוך ${A('https://coffeetrail.co.il','Coffee Trail')}, ${A('https://www.happytlv.com/coffee','HappyTLV')}, ${A('https://where-to-eat.co.il','איפה אוכלים')} ו${A('https://www.kipa.co.il','כיפה')}. תמונות העגלות נטענות מהאתרים האלה ושייכות לבעליהן. מפה: ${A('https://www.openstreetmap.org/copyright','OpenStreetMap')}.</footer>`;
@@ -121,7 +123,7 @@ function render(top){const{v,op,td}=compute(),pr=pickReg(),p0=ctr();cur=pr?C:v;
  $('radb').hidden=pr||!!reg;$('radb').textContent=R?`עד ${R} ק"מ`:'כל הארץ';$('gps').classList.toggle('on',S.src==='me'&&!!me.gps);
  $('q').placeholder=S.src==='me'&&me.def?'איפה אתם? עיר או יישוב':pr?'עיר, יישוב או שם עגלה':reg?'אזור: '+reg:'ליד '+p0.n;
  $('when').hidden=!S.w;$('day').value=S.day;$('time').value=S.time;$('sort').value=S.sort;
- const k=['w','t','fri','sat','early','eve','known','contact','fav',...Object.values(FL).map(f=>f[0])].filter(x=>S[x]).length+(S.m==='shut');$('moret').textContent=k?`סינון (${k})`:'סינון';
+ const k=['w','t','fri','sat','early','eve','known','contact','top','fav',...Object.values(FL).map(f=>f[0])].filter(x=>S[x]).length+(S.m==='shut');$('moret').textContent=k?`סינון (${k})`:'סינון';
  $('done').textContent=n===1?'הצגת עגלה אחת':`הצגת ${n} עגלות`;save('cc2-f',S);
  meM.setLatLng([p0.a,p0.o]);if(R&&!reg&&!pr){ring.setLatLng([p0.a,p0.o]).setRadius(R*1000).addTo(map)}else ring.remove();drawPins();drive()}
 /* drive time: OSRM over OpenStreetMap roads, without live traffic. The starting point is rounded to about 100 m */

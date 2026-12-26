@@ -101,8 +101,9 @@ def p_happy(h):
         if '🅿️' in top:f+='P'
         if 'סגור זמנית' in own:f+='z'
         m=re.search(r'נבדק ב-(\d+)\.(\d+)\.(\d{4})',own);dt=f'{m[3]}-{int(m[2]):02}-{int(m[1]):02}' if m else ''
+        g=re.search(r'★ ?([1-5](?:\.\d)?) בגוגל \(([\d,]+) ביקור',own)
         ig,web=links(x.get('sameAs'));ad=x.get('address',{})
-        return dict(n=html.unescape(x['name']),a=float(x['geo']['latitude']),o=float(x['geo']['longitude']),t=ad.get('addressLocality',''),ad=ad.get('streetAddress',''),h=week(d),f=f,ph=phone(x.get('telephone')),ig=ig,w=web,u=x['url'],d=dt,pr=x.get('priceRange',''),im=x.get('image') if isinstance(x.get('image'),str) else '',s='h')
+        return dict(n=html.unescape(x['name']),a=float(x['geo']['latitude']),o=float(x['geo']['longitude']),t=ad.get('addressLocality',''),ad=ad.get('streetAddress',''),h=week(d),f=f,ph=phone(x.get('telephone')),ig=ig,w=web,u=x['url'],d=dt,pr=x.get('priceRange',''),im=x.get('image') if isinstance(x.get('image'),str) else '',rt=float(g[1]) if g else '',rv=int(g[2].replace(',','')) if g else '',rd=dt if g else '',s='h')
 def p_trail(h):
     if 1:
         x=next((i for i in ld(h) if i.get('legalName') and '/coffeecart/' in i.get('url','')),None)
@@ -179,6 +180,7 @@ def main():
         r=dict(x);r['h'],r['d']=(a['h'],a['d']) if known(a) else (b['h'],b['d'])
         r['f']=''.join(sorted((set(x['f'])|set(y['f']))-{'z','a'}|({'z'} if 'z' in max(x,y,key=lambda q:q['d'])['f'] else set())|({'a'} if 'a' in x['f'] and 'a' in y['f'] else set())))
         if 'a' in x['f'] and 'a' not in y['f']:r['a'],r['o']=y['a'],y['o']
+        for k in('rt','rv','rd'):r[k]=y.get(k) or x.get(k,'')
         for k in('ph','ig','w','pr','t','im'):r[k]=x.get(k) or y.get(k,'')
         r['ad']=clean(x['ad']) or clean(y['ad']);r['u2']=y['u'] or x.get('u2','');r['u']=x['u'] or y['u'];return r
     for i,x in enumerate(C):out.append(join(x,H[ui[i]]) if i in ui else x)
@@ -199,10 +201,10 @@ def main():
         h=list(c['h'])
         if 'k' in c['f'] and h[6]==0:h[6]='k'
         n=re.sub(r'\s+',' ',c['n']).strip(' -–|')
-        v=dict(n=n,a=round(c['a'],5),o=round(c['o'],5),t=c['t'],ad=ad,r=region(c['a'],c['o']),h=h,f=''.join(sorted(set(c['f']))),ph=c['ph'],ig=c['ig'],w=c['w'],u=c['u'],u2=c.get('u2',''),d=c['d'],pr=c['pr'],im=c.get('im',''))
+        v=dict(n=n,a=round(c['a'],5),o=round(c['o'],5),t=c['t'],ad=ad,r=region(c['a'],c['o']),h=h,f=''.join(sorted(set(c['f']))),ph=c['ph'],ig=c['ig'],w=c['w'],u=c['u'],u2=c.get('u2',''),d=c['d'],pr=c['pr'],im=c.get('im',''),rt=c.get('rt',''),rv=c.get('rv',''),rd=c.get('rd',''))
         R.append({k:q for k,q in v.items() if q not in('',None) or k=='f'})
     R.sort(key=lambda c:(-c['a'],c['n']))
     json.dump(dict(updated=datetime.date.today().isoformat(),carts=R),open(f'{ROOT}/data/carts.json','w'),ensure_ascii=False,separators=(',',':'))
-    print('carts',len(R),'hours',sum(any(isinstance(d,list) for d in c['h']) for c in R),'any',sum(any(c['h']) for c in R),'photo',sum('im' in c for c in R),'phone',sum('ph' in c for c in R),'ig',sum('ig' in c for c in R),'contact',sum('ph' in c or 'ig' in c or 'w' in c for c in R),'matched',len(ui))
+    print('carts',len(R),'hours',sum(any(isinstance(d,list) for d in c['h']) for c in R),'any',sum(any(c['h']) for c in R),'rating',sum('rt' in c for c in R),'photo',sum('im' in c for c in R),'phone',sum('ph' in c for c in R),'ig',sum('ig' in c for c in R),'contact',sum('ph' in c or 'ig' in c or 'w' in c for c in R),'matched',len(ui))
     return R,H,C,ui,uj
 if __name__=='__main__':main()

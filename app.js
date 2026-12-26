@@ -117,7 +117,7 @@ function render(top){const{v,op,td}=compute(),pr=pickReg(),p0=ctr();cur=pr?C:v;
  if(top)$('list').scrollTop=0;
  for(const[k,x]of[['src',S.src],['m',S.m],['t',S.t],['w',S.w],['r',S.rad]])for(const b of all(`[data-${k}]`))b.setAttribute('aria-pressed',b.dataset[k]===String(x));
  for(const b of all('[data-k]'))b.setAttribute('aria-pressed',!!S[b.dataset.k]);
- $('radbox').hidden=pr||!!reg;$('gps').hidden=S.src==='other';$('q').placeholder=S.src==='me'?(me.def?'איפה אתם? עיר או יישוב':'מיקום: '+me.n):'חיפוש עיר, יישוב או עגלה';
+ $('radbox').hidden=pr||!!reg;$('gps').hidden=S.src==='other';$('q').placeholder=S.src==='me'?(me.def?'עיר או יישוב':'מיקום: '+me.n):'חיפוש עיר, יישוב או עגלה';
  $('when').hidden=!S.w;$('day').value=S.day;$('time').value=S.time;$('sort').value=S.sort;
  const k=['w','t','fri','sat','early','eve','known','contact',...Object.values(FL).map(f=>f[0])].filter(x=>S[x]).length;$('more').textContent='סינון'+(k?` (${k})`:'');
  $('done').textContent=n===1?'הצגת עגלה אחת':`הצגת ${n} עגלות`;save('cc2-f',S);

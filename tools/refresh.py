@@ -71,6 +71,18 @@ def links(l):
         elif u.startswith('http') and not re.search(r'instagram|waze|google|happytlv|coffeetrail\.co\.il',u):web=web or u
     return ig,web
 EN=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];AB=['Su','Mo','Tu','We','Th','Fr','Sa']
+def size(u):
+    try:
+        with urllib.request.urlopen(urllib.request.Request(u,headers=UA,method='HEAD'),timeout=20) as r:return int(r.headers.get('content-length') or 0)
+    except Exception:return 0
+def cover(x,h):
+    """כתובת תמונת השער של העגלה באתר המקור, בגודל סביר. התמונה עצמה לא מועתקת."""
+    for u in (x.get('image') or [])[:1]+(x.get('photos') or [])[:2]+(x.get('logo') or [])[:1]:
+        u=html.unescape(u);b,e=u.rsplit('.',1)
+        v=[(int(w),q) for q,w in re.findall(rf'({re.escape(b)}-(\d+)x\d+\.{e})',h) if 400<=int(w)<=1100]
+        if v:return max(v)[1]
+        if 0<size(u)<450000:return u
+    return ''
 def p_happy(h):
     if 1:
         x=next((i for i in ld(h) if i.get('geo')),None)
@@ -90,7 +102,7 @@ def p_happy(h):
         if 'סגור זמנית' in own:f+='z'
         m=re.search(r'נבדק ב-(\d+)\.(\d+)\.(\d{4})',own);dt=f'{m[3]}-{int(m[2]):02}-{int(m[1]):02}' if m else ''
         ig,web=links(x.get('sameAs'));ad=x.get('address',{})
-        return dict(n=html.unescape(x['name']),a=float(x['geo']['latitude']),o=float(x['geo']['longitude']),t=ad.get('addressLocality',''),ad=ad.get('streetAddress',''),h=week(d),f=f,ph=phone(x.get('telephone')),ig=ig,w=web,u=x['url'],d=dt,pr=x.get('priceRange',''),s='h')
+        return dict(n=html.unescape(x['name']),a=float(x['geo']['latitude']),o=float(x['geo']['longitude']),t=ad.get('addressLocality',''),ad=ad.get('streetAddress',''),h=week(d),f=f,ph=phone(x.get('telephone')),ig=ig,w=web,u=x['url'],d=dt,pr=x.get('priceRange',''),im=x.get('image') if isinstance(x.get('image'),str) else '',s='h')
 def p_trail(h):
     if 1:
         x=next((i for i in ld(h) if i.get('legalName') and '/coffeecart/' in i.get('url','')),None)
@@ -111,7 +123,7 @@ def p_trail(h):
         if re.search('סגור(ה)? זמנית',txt(h)[:4000]):f+='z'
         m=re.search(r'modified_time" content="([\d-]{10})',h);ad=x.get('address');ad=ad.get('streetAddress') or ad.get('address','') if isinstance(ad,dict) else ad or ''
         ig,web=links((x.get('sameAs') or [])+re.findall(r'href="(https?://(?:www\.)?instagram\.com/[^"]+)',h))
-        return dict(n=html.unescape(x['name']),a=a,o=b,t='',ad=ad,h=week(d),f=f,ph=phone(x.get('telephone')),ig=ig,w=web,u=x['url'],d=m[1] if m else '',pr='',s='c')
+        return dict(n=html.unescape(x['name']),a=a,o=b,t='',ad=ad,h=week(d),f=f,ph=phone(x.get('telephone')),ig=ig,w=web,u=x['url'],d=m[1] if m else '',pr='',im=cover(x,h),s='c')
 def happy():return pages('h','https://www.happytlv.com/sitemap.xml','/happycoffee/',p_happy)
 def trail():return pages('c','https://coffeetrail.co.il/job_listing-sitemap.xml','/coffeecart/',p_trail)
 STOP={'עגלת','קפה','עגלה','של','cafe','coffee','truck','caffe','פודטראק','food','cart','the','ה','קופי','בר','טראק'}
@@ -167,14 +179,14 @@ def main():
         r=dict(x);r['h'],r['d']=(a['h'],a['d']) if known(a) else (b['h'],b['d'])
         r['f']=''.join(sorted((set(x['f'])|set(y['f']))-{'z','a'}|({'z'} if 'z' in max(x,y,key=lambda q:q['d'])['f'] else set())|({'a'} if 'a' in x['f'] and 'a' in y['f'] else set())))
         if 'a' in x['f'] and 'a' not in y['f']:r['a'],r['o']=y['a'],y['o']
-        for k in('ph','ig','w','pr','t'):r[k]=x[k] or y[k]
+        for k in('ph','ig','w','pr','t','im'):r[k]=x.get(k) or y.get(k,'')
         r['ad']=clean(x['ad']) or clean(y['ad']);r['u2']=y['u'] or x.get('u2','');r['u']=x['u'] or y['u'];return r
     for i,x in enumerate(C):out.append(join(x,H[ui[i]]) if i in ui else x)
     out+=[y for j,y in enumerate(H) if j not in uj]
     # עגלות וכתבות שנאספו ידנית
     E=json.load(open(f'{HERE}/extra.json'));add=[]
     for e in E:
-        e={**dict(ad='',ph='',ig='',w='',u='',pr='',f='',s='e'),**e}
+        e={**dict(ad='',ph='',ig='',w='',u='',pr='',f='',im='',s='e'),**e}
         m=max(out,key=lambda c:same(c,e))
         if same(m,e)>.6:out[out.index(m)]=join(m,e)
         elif not e.get('only'):add.append(e)
@@ -187,10 +199,10 @@ def main():
         h=list(c['h'])
         if 'k' in c['f'] and h[6]==0:h[6]='k'
         n=re.sub(r'\s+',' ',c['n']).strip(' -–|')
-        v=dict(n=n,a=round(c['a'],5),o=round(c['o'],5),t=c['t'],ad=ad,r=region(c['a'],c['o']),h=h,f=''.join(sorted(set(c['f']))),ph=c['ph'],ig=c['ig'],w=c['w'],u=c['u'],u2=c.get('u2',''),d=c['d'],pr=c['pr'])
+        v=dict(n=n,a=round(c['a'],5),o=round(c['o'],5),t=c['t'],ad=ad,r=region(c['a'],c['o']),h=h,f=''.join(sorted(set(c['f']))),ph=c['ph'],ig=c['ig'],w=c['w'],u=c['u'],u2=c.get('u2',''),d=c['d'],pr=c['pr'],im=c.get('im',''))
         R.append({k:q for k,q in v.items() if q not in('',None) or k=='f'})
     R.sort(key=lambda c:(-c['a'],c['n']))
     json.dump(dict(updated=datetime.date.today().isoformat(),carts=R),open(f'{ROOT}/data/carts.json','w'),ensure_ascii=False,separators=(',',':'))
-    print('carts',len(R),'hours',sum(any(isinstance(d,list) for d in c['h']) for c in R),'any',sum(any(c['h']) for c in R),'phone',sum('ph' in c for c in R),'ig',sum('ig' in c for c in R),'contact',sum('ph' in c or 'ig' in c or 'w' in c for c in R),'matched',len(ui))
+    print('carts',len(R),'hours',sum(any(isinstance(d,list) for d in c['h']) for c in R),'any',sum(any(c['h']) for c in R),'photo',sum('im' in c for c in R),'phone',sum('ph' in c for c in R),'ig',sum('ig' in c for c in R),'contact',sum('ph' in c or 'ig' in c or 'w' in c for c in R),'matched',len(ui))
     return R,H,C,ui,uj
 if __name__=='__main__':main()

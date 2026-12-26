@@ -7,4 +7,4 @@
 - `tools/extra.json`: עגלות והשלמות שנאספו ידנית מכתבות. כאן מוסיפים עגלה חסרה.
 - הרצה מקומית: `python3 -m http.server`
 
-מקורות: Coffee Trail, HappyTLV, איפה אוכלים, כיפה. מפה: © OpenStreetMap contributors (ODbL), © OpenMapTiles. קו חוף: Natural Earth. תמונות: ויקישיתוף, הקרדיט והרישיון ב־`data/photos.json` ובאתר; תמונות הקפה והקרוואן מ־WordPress Photos (CC0).
+מקורות: Coffee Trail, HappyTLV, איפה אוכלים, כיפה. מפה: © OpenStreetMap contributors (ODbL), © OpenMapTiles. קו חוף: Natural Earth. תמונות העגלות נטענות ישירות מעמודי העגלות ב־Coffee Trail וב־HappyTLV, שייכות לבעליהן ולא מועתקות למאגר. תמונת הכותרת: WordPress Photos (CC0).

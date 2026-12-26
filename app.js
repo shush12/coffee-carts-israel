@@ -5,7 +5,7 @@ const FL={K:['kids','מתאים לילדים',1],p:['play','גן שעשועים 
 const base={src:'me',m:'all',w:0,day:6,time:'10:00',t:'',rad:1,sort:'d',fri:0,sat:0,early:0,eve:0,known:0,contact:0,fav:0};for(const k in FL)base[FL[k][0]]=0;
 const DEF={n:'תל אביב-יפו',a:32.0745,o:34.7845,def:1};
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
-let S={...base,...load('cc2-f',{})},me=load('cc2-me',null)||load('cc-me',null)||DEF,oth=load('cc2-oth',null),fav=new Set(load('cc-fav',[])),C=[],TW=[],LB=[],PH={t:{}},UPD='',sel=null,more=40,extra=false,picking=false,note='';
+let S={...base,...load('cc2-f',{})},me=load('cc2-me',null)||load('cc-me',null)||DEF,oth=load('cc2-oth',null),fav=new Set(load('cc-fav',[])),C=[],TW=[],LB=[],UPD='',sel=null,more=40,extra=false,picking=false,note='';
 const id=c=>c.u||c.n+c.t,ctr=()=>S.src==='other'&&oth&&!oth.reg?oth:me,pickReg=()=>S.src==='other'&&!oth;
 const now=()=>{const p=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Jerusalem',weekday:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date()).map(x=>[x.type,x.value]));return{d:['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(p.weekday),m:p.hour*60+ +p.minute}};
 const at=()=>{if(!S.w)return now();const[h,m]=S.time.split(':');return{d:+S.day,m:h*60+ +m}};
@@ -80,30 +80,31 @@ const meM=L.marker([me.a,me.o],{icon:icon('<div class="me"></div>','',22,[11,11]
 const ring=L.circle([me.a,me.o],{radius:1,color:'#e0245e',weight:2,fillOpacity:.04,dashArray:'6 6',interactive:false});
 const near=p=>TW.length?TW.reduce((b,t)=>{const d=dist({a:t[1],o:t[2]},p);return d<b[1]?[t[0],d]:b},['',9e9])[0]:'';
 map.on('click',e=>{if(!picking)return;setPick(false);const p={a:e.latlng.lat,o:e.latlng.lng};p.n=near(p)||'הנקודה שנבחרה';setPt(p)});
-/* photos: atlas of tiles, one background per picture */
-const hash=s=>[...s].reduce((a,c)=>a*31+c.charCodeAt(0)|0,7)>>>0;
-const photo=c=>{const p=PH.t[c.t];return p?{f:p[0],i:p[1],n:p[4]||4,by:p[2],pg:p[3]}:{f:'coffee',i:hash(c.n)%8,n:3}};
-const bg=p=>`background-image:url(img/${p.f}.webp);--z:${p.n*100}% ${p.n*100}%;background-size:var(--z);background-position:${(p.i%p.n)/(p.n-1)*100}% ${Math.floor(p.i/p.n)/(p.n-1)*100}%`;
+/* photos: the cart's own picture, loaded from the page it was published on */
+const pic=(c,big)=>`<span class="ph">${CUP}${ok(c.im)?`<img src="${esc(c.im)}" alt="${big?esc(c.n):''}" loading="lazy" decoding="async">`:''}</span>`;
+document.addEventListener('error',e=>{if(e.target.matches?.('.ph img'))e.target.remove()},true);
+const src=u=>/happytlv/.test(u)?'HappyTLV':'Coffee Trail';
 /* list */
 const tags=c=>[c.f.includes('t')&&'פודטראק',...Object.keys(FL).filter(k=>c.f.includes(k)).map(k=>k==='k'&&c.f.includes('m')?'כשר למהדרין':FL[k][1])].filter(Boolean);
 const dayTxt=v=>Array.isArray(v)?v.map(r=>hm(r[0])+'–'+hm(r[1])).join(', '):v==='o'?'פתוח, שעות לא ידועות':v==='x'?'סגור':v==='k'?'כנראה סגור (כשר)':'לא ידוע';
 const TEL='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z"/></svg>',IG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.2 6.8h.01" stroke-width="3" stroke-linecap="round"/></svg>';
 const ok=u=>/^https?:\/\//.test(u||''),A=(h,t,p)=>`<a${p?' class="p"':''} href="${esc(h)}" target="_blank" rel="noopener">${t}</a>`;
 const tel=p=>p.length===10?p.slice(0,3)+'-'+p.slice(3):p;
-function card(c){const apx=c.f.includes('a'),q=encodeURIComponent([c.n,c.ad,c.t].filter(Boolean).join(' ')),t=at().d,kn=c.h.some(Boolean),p=photo(c);
+function card(c){const apx=c.f.includes('a'),q=encodeURIComponent([c.n,c.ad,c.t].filter(Boolean).join(' ')),t=at().d,kn=c.h.some(Boolean);
  const g=apx?`https://www.google.com/maps/search/?api=1&query=${q}`:`https://www.google.com/maps/dir/?api=1&destination=${c.a},${c.o}`,w=apx?`https://www.waze.com/ul?q=${q}`:`https://www.waze.com/ul?ll=${c.a}%2C${c.o}&navigate=yes`;
  const d=c.d&&c.d.split('-').reverse().map(Number).join('.'),old=c.d&&(Date.now()-new Date(c.d))/864e5>300;
- return`<article class="card"><div class="ph${p.pg?'':' s'}" style="${bg(p)}"></div><p class="cap">${p.pg?`תמונה של ${esc(c.t)}, לא של העגלה. ${A(p.pg,esc(p.by))}`:'תמונת אווירה, לא של העגלה'}</p><div class="in"><div class="top"><h2>${esc(c.n)}</h2><div><button class="ic" id="fv" aria-pressed="${fav.has(id(c))}" aria-label="שמירה למועדפים">${fav.has(id(c))?'★':'☆'}</button><button class="ic" id="cx" aria-label="סגירה">×</button></div></div>
+ return`<article class="card">${ok(c.im)?pic(c,1)+`<p class="cap">צילום: מתוך ${A(/happytlv/.test(c.im)?c.u2||c.u:c.u,src(c.im))}</p>`:''}<div class="in"><div class="top"><h2>${esc(c.n)}</h2><div><button class="ic" id="fv" aria-pressed="${fav.has(id(c))}" aria-label="שמירה למועדפים">${fav.has(id(c))?'★':'☆'}</button><button class="ic" id="cx" aria-label="סגירה">×</button></div></div>
  <p>${esc(c.t)}${c.ad?', '+esc(c.ad):''} · ${kmt(c)}</p><div class="st ${c.s.s}">${c.s.x}</div>
  <div class="go">${A(w,'Waze',1)}${A(g,'Google Maps')}${c.ph?`<a href="tel:${esc(c.ph)}">${TEL}<bdi dir="ltr">${esc(tel(c.ph))}</bdi></a>`:''}${c.ig?A('https://www.instagram.com/'+encodeURIComponent(c.ig)+'/',IG+`<bdi dir="ltr">@${esc(c.ig)}</bdi>`):A('https://www.google.com/search?q='+encodeURIComponent(c.n+' '+c.t+' instagram'),IG+'חיפוש באינסטגרם')}${ok(c.w)?A(c.w,/facebook/.test(c.w)?'פייסבוק':'אתר העגלה'):''}</div>
+ ${c.ig?`<button class="lnk" id="igb" data-ig="${esc(c.ig)}">הצגת התמונות מהאינסטגרם כאן</button><div id="igf"></div>`:''}
  ${kn?`<div class="wk">${DAY.map((d,i)=>`<span class="${i===t?'t':''}">${d}</span><span class="${i===t?'t':''}">${dayTxt(c.h[i])}</span>`).join('')}</div>`:''}
  ${tags(c).length?`<p class="m">${tags(c).join(' · ')}</p>`:''}${c.pr?`<p class="m">${esc(c.pr)} לאדם</p>`:''}
  ${apx?'<p class="m">המיקום במפה משוער, לפי מרכז היישוב.</p>':''}${d&&kn?`<p class="m">המידע נבדק במקור ב־${d}.${old?' זה ישן, כדאי להתקשר לפני שיוצאים.':''}</p>`:''}
- <p class="m">מקור ופרטים נוספים: ${[c.u,c.u2].filter(ok).filter((x,i,a)=>a.indexOf(x)===i).map(u=>A(u,/happytlv/.test(u)?'HappyTLV':'Coffee Trail')).join(', ')||'כתבות ומדריכים'}</p></div></article>`}
-const row=c=>`<button class="it" data-i="${C.indexOf(c)}"><span class="ph" style="${bg(photo(c))}"></span><span><b>${esc(c.n)}</b><span class="st ${c.s.s}">${c.s.x}</span><small>${kmt(c)} · ${esc(c.t)}${c.f.includes('k')?' · כשר':''}${c.f.includes('t')?' · פודטראק':''}</small></span></button>`;
+ <p class="m">מקור ופרטים נוספים: ${[c.u,c.u2].filter(ok).filter((x,i,a)=>a.indexOf(x)===i).map(u=>A(u,src(u))).join(', ')||'כתבות ומדריכים'}</p></div></article>`}
+const row=c=>`<button class="it" data-i="${C.indexOf(c)}">${pic(c)}<span><b>${esc(c.n)}</b><span class="st ${c.s.s}">${c.s.x}</span><small>${kmt(c)} · ${esc(c.t)}${c.f.includes('k')?' · כשר':''}${c.f.includes('t')?' · פודטראק':''}</small></span></button>`;
 const regGrid=()=>{const n={},o={};for(const c of C){n[c.r]=(n[c.r]||0)+1;if(c.s.s==='open')o[c.r]=(o[c.r]||0)+1}
- return`<p class="sum">בוחרים אזור, או כותבים למעלה שם של עיר או יישוב</p><div class="regs">${Object.keys(n).map(r=>{const p=PH.r?.[r];return`<button data-reg="${esc(r)}"><span class="ph" style="${bg(p?{f:p[0],i:p[1],n:p[4]||4}:{f:'coffee',i:hash(r)%8,n:3})};padding:0"></span><span>${esc(r)}<small>${n[r]} עגלות, ${o[r]||0} פתוחות</small></span></button>`}).join('')}</div>`};
-const FOOT=()=>`<footer>המרחק בקו אווירי. השעות עשויות להשתנות, במיוחד בחגים ובגשם, אז כדאי להתקשר לפני שיוצאים. הנתונים רועננו ב־${UPD.split('-').reverse().map(Number).join('.')} מתוך ${A('https://coffeetrail.co.il','Coffee Trail')}, ${A('https://www.happytlv.com/coffee','HappyTLV')}, ${A('https://where-to-eat.co.il','איפה אוכלים')} ו${A('https://www.kipa.co.il','כיפה')}. תמונות: ויקישיתוף (קרדיט בכל כרטיס) ו־${A('https://wordpress.org/photos/','WordPress Photos')} (CC0). מפה: ${A('https://www.openstreetmap.org/copyright','OpenStreetMap')}.</footer>`;
+ return`<p class="sum">בוחרים אזור, או כותבים למעלה שם של עיר או יישוב</p><div class="regs">${Object.keys(n).map(r=>{const p=C.filter(c=>c.r===r&&/b-cdn/.test(c.im||'')).sort((a,b)=>b.f.length-a.f.length)[0]||{};return`<button data-reg="${esc(r)}">${pic(p)}<span>${esc(r)}<small>${n[r]} עגלות, ${o[r]||0} פתוחות</small></span></button>`}).join('')}</div>`};
+const FOOT=()=>`<footer>המרחק בקו אווירי. השעות עשויות להשתנות, במיוחד בחגים ובגשם, אז כדאי להתקשר לפני שיוצאים. הנתונים רועננו ב־${UPD.split('-').reverse().map(Number).join('.')} מתוך ${A('https://coffeetrail.co.il','Coffee Trail')}, ${A('https://www.happytlv.com/coffee','HappyTLV')}, ${A('https://where-to-eat.co.il','איפה אוכלים')} ו${A('https://www.kipa.co.il','כיפה')}. תמונות העגלות נטענות מהאתרים האלה ושייכות לבעליהן. מפה: ${A('https://www.openstreetmap.org/copyright','OpenStreetMap')}.</footer>`;
 function render(top){const{v,op,td}=compute(),pr=pickReg(),p0=ctr();cur=pr?C:v;
  const w=S.w?`ביום ${DAY[S.day]} ב־${S.time}`:'עכשיו',n=v.length,reg=S.src==='other'&&oth?.reg,R=RAD[S.rad];
  $('openb').textContent=S.w?`פתוח ${DAY[S.day]} ${S.time}`:'פתוח עכשיו';
@@ -122,7 +123,7 @@ function render(top){const{v,op,td}=compute(),pr=pickReg(),p0=ctr();cur=pr?C:v;
  $('done').textContent=n===1?'הצגת עגלה אחת':`הצגת ${n} עגלות`;save('cc2-f',S);
  meM.setLatLng([p0.a,p0.o]);if(R&&!reg&&!pr){ring.setLatLng([p0.a,p0.o]).setRadius(R*1000).addTo(map)}else ring.remove();drawPins()}
 function choose(c,fromMap){sel=c;render(true);map.setView([c.a,c.o],Math.max(map.getZoom(),14),{animate:false})}
-function fit(){const p0=ctr(),R=RAD[S.rad];if(pickReg()||(!oth?.reg||S.src==='me')&&!R)return map.fitBounds([[29.5,34.3],[33.3,35.85]],{animate:false});if(S.src==='other'&&oth.reg){const g=C.filter(c=>c.r===oth.reg);return map.fitBounds(L.latLngBounds(g.map(c=>[c.a,c.o])).pad(.08),{animate:false})}map.fitBounds(L.latLng(p0.a,p0.o).toBounds(R*2000),{paddingTopLeft:[4,56],paddingBottomRight:[4,30],animate:false})}
+function fit(){const p0=ctr(),R=RAD[S.rad];if(pickReg()||(!oth?.reg||S.src==='me')&&!R)return map.fitBounds([[29.5,34.3],[33.3,35.85]],{animate:false});if(S.src==='other'&&oth.reg){const g=C.filter(c=>c.r===oth.reg);return map.fitBounds(L.latLngBounds(g.map(c=>[c.a,c.o])).pad(.08),{animate:false})}map.fitBounds(L.latLng(p0.a,p0.o).toBounds(R*2000),{paddingTopLeft:[0,24],animate:false})}
 function setPt(p){if(S.src==='me'){me=p;save('cc2-me',p)}else{oth=p;save('cc2-oth',p)}sel=null;note='';more=40;$('q').value='';render(true);fit()}
 function setPick(v){picking=v;$('tip').hidden=!v;$('tip').textContent=S.src==='me'?'נגיעה במפה תקבע איפה אתם':'נגיעה במפה תקבע את מרכז החיפוש';$('pick').textContent=v?'ביטול':'במפה';$('map').style.cursor=v?'crosshair':''}
 function gps(quiet){const no=m=>{if(!quiet){note=m;render(true)}};
@@ -150,6 +151,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!e.t
  else if(b.id==='pick')setPick(!picking);else if(b.id==='gps')gps();else if(b.id==='more')$('dlg').show();else if(b.id==='done')$('dlg').close();
  else if(b.id==='chg'){oth=null;save('cc2-oth',null);render(true);fit()}else if(b.id==='wide'){S.rad++;render(true);fit()}
  else if(b.id==='reset'||b.id==='clr'){S={...base,src:S.src,rad:S.rad,m:b.id==='clr'?'all':S.m};render(true)}
+ else if(d.ig){$('igf').innerHTML=`<iframe class="igf" src="https://www.instagram.com/${encodeURIComponent(d.ig)}/embed/" title="אינסטגרם של העגלה" loading="lazy"></iframe>`;b.hidden=true}
  else if(b.id==='ex'){extra=!extra;render()}else if(b.id==='mr'){more+=80;render()}
  else if(b.id==='cx'){sel=null;render()}else if(b.id==='fv'){const k=id(sel);fav.has(k)?fav.delete(k):fav.add(k);save('cc-fav',[...fav]);render()}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('dlg').close();setPick(false)}});
@@ -160,8 +162,8 @@ for(const g of[1,2])$('fl'+g).innerHTML=Object.values(FL).filter(f=>f[2]===g).ma
 pal();const th=()=>{pal();grid.redraw()};new MutationObserver(th).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});matchMedia('(prefers-color-scheme:dark)').addEventListener('change',th);
 map.setView([me.a,me.o],11);
 const J=f=>fetch(f).then(r=>{if(!r.ok)throw 0;return r.json()});
-Promise.all([J('data/carts.json'),J('data/towns.json'),J('data/labels.json'),J('tiles/index.json'),J('data/land.json'),J('data/photos.json').catch(()=>({t:{}}))]).then(([c,t,l,x,ld,ph])=>{LAND=ld;C=c.carts;UPD=c.updated;TW=t;LB=l;IDX=x;PH=ph;
- grid.addTo(map);render(true);fit();drawLabs();setInterval(()=>{if(!S.w&&!$('dlg').open&&!document.hidden){const y=$('list').scrollTop;render();$('list').scrollTop=y}},60000);
+Promise.all([J('data/carts.json'),J('data/towns.json'),J('data/labels.json'),J('tiles/index.json'),J('data/land.json')]).then(([c,t,l,x,ld])=>{LAND=ld;C=c.carts;UPD=c.updated;TW=t;LB=l;IDX=x;
+ grid.addTo(map);render(true);fit();drawLabs();setInterval(()=>{if(!S.w&&!$('dlg').open&&!document.hidden&&!document.querySelector('.igf')){const y=$('list').scrollTop;render();$('list').scrollTop=y}},60000);
  const top=window.top===window;if(top&&(me.def||me.gps))gps(!me.def)
 }).catch(()=>{$('list').innerHTML='<p class="sum">הנתונים לא נטענו. כדאי לרענן את הדף.</p>'});
 new ResizeObserver(()=>map.invalidateSize()).observe($('map'));
